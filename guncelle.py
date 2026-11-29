@@ -8,21 +8,21 @@ from playwright.sync_api import sync_playwright
 SITELER = [
     {
         "ad": "1. Sitem",
-        "url": "https://dizipal2162.com/diziler",
+        "url": "https://dizipal1599.com/yabanci-dizi-izle",
         "tmdbId": "101",
         "type": "tv",
         "season": 1
     },
     {
         "ad": "2. Sitem",
-        "url": "https://dizipal2162.com/filmler",
+        "url": "https://dizipal1599.com/film-izle",
         "tmdbId": "102",
         "type": "tv",
         "season": 1
     }
 ]
 
-MAX_DAKIKA = 5
+MAX_DAKIKA = 3
 MIN_MP4_MB = 2  # Bu boyuttan kucuk .mp4 dosyalari reklam/onizleme sayilip elenir
 # -------------------------------------
 
