@@ -16,7 +16,7 @@ SITELER = [
 ]
 
 MAX_DAKIKA = 5
-TEST_LIMITI = 3   # Ilk testte sadece 3 sayfa tarar (1 dk surer). Tum site icin 0 yap.
+TEST_LIMITI = 3   # Ilk testte sadece 3 sayfa tarar. Tum site icin 0 yap.
 MIN_MP4_MB = 2
 # -------------------------------------
 
@@ -43,11 +43,6 @@ SONRAKI_SAYFA_SECICILERI = [
     "a[rel='next']", "a.next", "a.nextpostslink", "li.next a",
     "a:has-text('Sonraki')", "a:has-text('İleri')", "a:has-text('Next')", "a:has-text('»')"
 ]
-
-BOLUM_DESENI = re.compile(
-    r"(b[oö]l[uü]m|sezon|part|par[cç]a|k[ıi]s[ıi]m|episode|\bep[\s\-_]?\d+|s\d+e\d+)",
-    re.IGNORECASE
-)
 
 REKLAM_DESENI = re.compile(
     r"(doubleclick|googlesyndication|googleadservices|imasdk|2mdn\.net|"
@@ -77,16 +72,16 @@ def ayni_domain_mi(url1, url2):
     return d1 == d2 and d1 != ""
 
 
-def gecerli_icerik_linki_mi(tam_link, ana_url):
+def gecerli_icerik_linki_mi(tam_link, gercek_url):
     if not tam_link or not tam_link.startswith("http"):
         return False
-    if not ayni_domain_mi(tam_link, ana_url):
+    if not ayni_domain_mi(tam_link, gercek_url):
         return False
     kucuk = tam_link.lower()
     if any(k in kucuk for k in DISLA_KELIMELER):
         return False
     yol = urlparse(tam_link).path.strip("/")
-    return bool(yol) and tam_link.rstrip("/") != ana_url.rstrip("/")
+    return bool(yol) and tam_link.rstrip("/") != gercek_url.rstrip("/")
 
 
 def json_kaydet(bulunan_videolar):
@@ -122,14 +117,15 @@ def sayfa_linklerini_oku(sayfa):
 
 
 def guvenli_git(sayfa, url):
-    """Sayfa tam yuklenmese bile (timeout) yarida kesmez, yuklenen kismi tarar."""
     try:
-        sayfa.goto(url, wait_until="domcontentloaded", timeout=20000)
+        yanit = sayfa.goto(url, wait_until="domcontentloaded", timeout=25000)
+        return yanit.status if yanit else None
     except PlaywrightTimeout:
-        print("  [UYARI] Sayfa 20 sn icinde tam yuklenmedi, mevcut hali taraniyor...")
+        print("  [UYARI] Sayfa 25 sn icinde tam yuklenmedi, mevcut hali taraniyor...")
+        return None
 
 
-def sonraki_sayfa_linkini_bul(sayfa, mevcut_url, sayfa_no, ziyaret_edilenler):
+def sonraki_sayfa_linkini_bul(sayfa, mevcut_url, ziyaret_edilenler):
     for secici in SONRAKI_SAYFA_SECICILERI:
         try:
             buton = sayfa.locator(secici).first
@@ -158,14 +154,22 @@ def tum_sayfalardan_link_topla(sayfa, baslangic_url, baslangic_zamani):
             break
 
         ziyaret_edilen_sayfalar.add(aktif_url)
-        print(f"  Sayfa {sayfa_no} taranıyor: {aktif_url}")
+        print(f"  Sayfa {sayfa_no} taraniyor: {aktif_url}")
 
         try:
-            guvenli_git(sayfa, aktif_url)
-            sayfa.wait_for_timeout(2000)
+            status = guvenli_git(sayfa, aktif_url)
+            sayfa.wait_for_timeout(4000)
+
+            gercek_url = sayfa.url
+            baslik = (sayfa.title() or "").strip()
+            print(f"  [DURUM] HTTP: {status} | Baslik: {baslik}")
+            if gercek_url.rstrip("/") != aktif_url.rstrip("/"):
+                print(f"  [YONLENDIRME] Yeni adres: {gercek_url}")
+
             ham_linkler = sayfa_linklerini_oku(sayfa)
+            print(f"  [HAM LINK] Filtreden once toplam {len(ham_linkler)} link gorundu.")
         except Exception as hata:
-            print(f"  Sayfa açılamadı: {hata}")
+            print(f"  Sayfa acilamadi: {hata}")
             break
 
         yeni_sayi = 0
@@ -173,24 +177,34 @@ def tum_sayfalardan_link_topla(sayfa, baslangic_url, baslangic_zamani):
             href = oge.get("href", "")
             if not href or href.startswith("#") or href.startswith("javascript"):
                 continue
-            tam_link = urljoin(aktif_url, href).split("#")[0]
-            if gecerli_icerik_linki_mi(tam_link, baslangic_url) and tam_link not in gorulen:
+            tam_link = urljoin(gercek_url, href).split("#")[0]
+            if gecerli_icerik_linki_mi(tam_link, gercek_url) and tam_link not in gorulen:
                 gorulen.add(tam_link)
                 toplanan_linkler.append(tam_link)
                 yeni_sayi += 1
 
         print(f"  -> {yeni_sayi} yeni icerik linki bulundu.")
-        if yeni_sayi == 0 or (TEST_LIMITI > 0 and len(toplanan_linkler) >= TEST_LIMITI):
+
+        # 0 link ciktiysa nedenini hemen gormek icin kisa ozet yazdir
+        if yeni_sayi == 0:
+            if ham_linkler:
+                ornekler = [x.get("href", "") for x in ham_linkler[:5]]
+                print(f"  [ELENEN ORNEK LINKLER] {ornekler}")
+            else:
+                metin = (sayfa.evaluate("() => (document.body && document.body.innerText) ? document.body.innerText.slice(0, 250) : ''") or "").replace("\n", " ")
+                print(f"  [SAYFA METNI] {metin}")
             break
 
-        aktif_url = sonraki_sayfa_linkini_bul(sayfa, aktif_url, sayfa_no, ziyaret_edilen_sayfalar)
+        if TEST_LIMITI > 0 and len(toplanan_linkler) >= TEST_LIMITI:
+            break
+
+        aktif_url = sonraki_sayfa_linkini_bul(sayfa, gercek_url, ziyaret_edilen_sayfalar)
         sayfa_no += 1
 
     return toplanan_linkler
 
 
 def domdan_video_tara(sayfa):
-    """Sayfa ve tum iframe'lerdeki <video> / <source> etiketlerinden dogrudan link okur."""
     bulunanlar = []
     for frame in sayfa.frames:
         try:
@@ -206,11 +220,7 @@ def domdan_video_tara(sayfa):
             )
             for s in srcler:
                 if not reklam_mi(s):
-                    bulunanlar.append({
-                        "url": s,
-                        "is_hls": ".m3u8" in s.lower(),
-                        "boyut": 0
-                    })
+                    bulunanlar.append({"url": s, "is_hls": ".m3u8" in s.lower(), "boyut": 0})
         except Exception:
             continue
     return bulunanlar
@@ -256,7 +266,6 @@ def sayfayi_tara(sayfa, link, site_adi):
     yakalananlar = []
     kullanilan_urller = set()
     aday_videolar = []
-    alt_bolumler = []
 
     def yanit_dinle(yanit):
         try:
@@ -290,23 +299,20 @@ def sayfayi_tara(sayfa, link, site_adi):
 
     try:
         print(f"\n  Aciliyor: {link}")
-        guvenli_git(sayfa, link)
+        status = guvenli_git(sayfa, link)
         sayfa.wait_for_timeout(3000)
 
         baslik = (sayfa.title() or baslik).strip()
-        print(f"  [BASLIK] {baslik}")
+        print(f"  [BASLIK] HTTP: {status} | {baslik}")
 
-        # Sayfadaki iframe'leri teshiş icin yazdir
         iframeler = [f.url for f in sayfa.frames if f != sayfa.main_frame and f.url and f.url != "about:blank"]
         if iframeler:
             print(f"  [IFRAME SAYISI: {len(iframeler)}] Ilk iframe: {iframeler[0][:90]}")
         else:
             print("  [IFRAME YOK]")
 
-        # DOM icinde dogrudan <video> etiketi varsa ekle
         aday_videolar.extend(domdan_video_tara(sayfa))
 
-        # Oynaticiyi tetikle
         if not aday_videolar:
             oynaticiya_tikla(sayfa)
             sayfa.wait_for_timeout(3000)
@@ -331,7 +337,7 @@ def sayfayi_tara(sayfa, link, site_adi):
     finally:
         sayfa.remove_listener("response", yanit_dinle)
 
-    return yakalananlar, alt_bolumler
+    return yakalananlar
 
 
 def videolari_guncelle():
@@ -339,13 +345,17 @@ def videolari_guncelle():
     bulunan_videolar = []
 
     with sync_playwright() as p:
-        tarayici = p.chromium.launch(headless=True)
-        baglam = tarayici.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        tarayici = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"]
         )
+        baglam = tarayici.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            locale="tr-TR",
+            viewport={"width": 1280, "height": 720}
+        )
+        baglam.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         sayfa = baglam.new_page()
-
-        # Reklam pop-up sekmelerini kapat (ama sayfa ici scriptleri bozacak route.abort yapma)
         baglam.on("page", lambda yeni: yeni.close() if yeni != sayfa else None)
 
         for site in SITELER:
@@ -362,7 +372,7 @@ def videolari_guncelle():
                     print(f"Sure sinirina ({MAX_DAKIKA} dk) ulasildi. Cikiliyor.")
                     break
 
-                parcalar, _ = sayfayi_tara(sayfa, mevcut_link, site["ad"])
+                parcalar = sayfayi_tara(sayfa, mevcut_link, site["ad"])
                 for video_baslik, video_url in parcalar:
                     bulunan_videolar.append({
                         "tmdbId": str(site["tmdbId"]) if site.get("type", "tv") == "tv" else f"{site['tmdbId']}{bolum_sayaci}",
