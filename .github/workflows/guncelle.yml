@@ -27,7 +27,7 @@ jobs:
           playwright install --with-deps chromium
 
       - name: Videolari tara ve videos.json uret
-        run: python guncelle.py
+        run: run: python -u guncelle.py
 
       - name: Degisiklik varsa videos.json dosyasini kaydet
         run: |
