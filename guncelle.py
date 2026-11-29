@@ -22,7 +22,7 @@ SITELER = [
     }
 ]
 
-MAX_DAKIKA = 45
+MAX_DAKIKA = 5
 MIN_MP4_MB = 2  # Bu boyuttan kucuk .mp4 dosyalari reklam/onizleme sayilip elenir
 # -------------------------------------
 
