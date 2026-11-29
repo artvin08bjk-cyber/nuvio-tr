@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeo
 SITELER = [
     {
         "ad": "1. Sitem",
-        "url": "https://birinci-siten.com/videolar",
+        "url": "https://dizipal1599.com/yabanci-dizi-izle",
         "tmdbId": "101",
         "type": "tv",
         "season": 1
