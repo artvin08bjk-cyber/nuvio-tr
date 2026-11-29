@@ -1,3 +1,48 @@
 {
-  "videos": []
+  "videos": [
+    {
+      "tmdbId": "101",
+      "type": "tv",
+      "season": 1,
+      "episode": 1,
+      "name": "1. Sitem",
+      "title": "Dizipal Blade Runner 2099 1.Sezon 1.Bölüm izle | Türkçe Dublaj & Altyazılı",
+      "quality": "Auto",
+      "url": "https://cdn.cdnhipter.xyz/f/fv/grandvvmys.png",
+      "referer": "https://dizipal1599.com/bolum/blade-runner-2099-1x1"
+    },
+    {
+      "tmdbId": "101",
+      "type": "tv",
+      "season": 1,
+      "episode": 2,
+      "name": "1. Sitem",
+      "title": "Dizipal Blade Runner 2099 1.Sezon 1.Bölüm izle | Türkçe Dublaj & Altyazılı - 1. Sezon",
+      "quality": "Auto",
+      "url": "https://cdn.cdnhipter.xyz/f/fv/neredebhsvd.mp4",
+      "referer": "https://dizipal1599.com/bolum/blade-runner-2099-1x1"
+    },
+    {
+      "tmdbId": "101",
+      "type": "tv",
+      "season": 1,
+      "episode": 3,
+      "name": "1. Sitem",
+      "title": "Dizipal Blue Planet III 1.Sezon 1.Bölüm izle | Türkçe Dublaj & Altyazılı",
+      "quality": "Auto",
+      "url": "https://cdn.cdnhipter.xyz/f/fv/grandvvmys.png",
+      "referer": "https://dizipal1599.com/bolum/blue-planet-iii-1x1"
+    },
+    {
+      "tmdbId": "101",
+      "type": "tv",
+      "season": 1,
+      "episode": 4,
+      "name": "1. Sitem",
+      "title": "Dizipal Blue Planet III 1.Sezon 1.Bölüm izle | Türkçe Dublaj & Altyazılı - 1. Sezon",
+      "quality": "Auto",
+      "url": "https://cdn.cdnhipter.xyz/f/fv/neredebhsvd.mp4",
+      "referer": "https://dizipal1599.com/bolum/blue-planet-iii-1x1"
+    }
+  ]
 }
