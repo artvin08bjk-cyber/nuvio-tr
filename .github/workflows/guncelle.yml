@@ -1,0 +1,42 @@
+name: Video Listesini Guncelle
+
+on:
+  schedule:
+    - cron: "0 * * * *"   # Her saat başı çalışır (6 saatte bir için: "0 */6 * * *")
+  workflow_dispatch:      # GitHub'dan elle "Run workflow" butonuna basıp anında test etmek için
+
+permissions:
+  contents: write
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Paketleri ve Chromium'u kur
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Videolari tara ve videos.json uret
+        run: python guncelle.py
+
+      - name: Degisiklik varsa videos.json dosyasini kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain videos.json)" ]; then
+            git add videos.json
+            git commit -m "videos.json otomatik guncellendi"
+            git push
+          else
+            echo "Degisiklik yok."
+          fi
